@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comfy Seat Wheel</title>
+<style>
+body{font-family:Arial,sans-serif;text-align:center;background:#f7f3ed;color:#333;margin:0;padding:18px}
+h1{margin:5px 0}.sub{color:#666}.wrap{max-width:850px;margin:auto}
+#wheelbox{position:relative;width:min(70vw,500px);height:min(70vw,500px);margin:15px auto}
+canvas{width:100%;height:100%;border-radius:50%;background:white;box-shadow:0 3px 15px #aaa}
+#pointer{position:absolute;top:-3px;left:50%;transform:translateX(-50%);border-left:18px solid transparent;border-right:18px solid transparent;border-top:35px solid #222;z-index:2}
+button{font-size:19px;padding:12px 24px;margin:5px;border:0;border-radius:10px;cursor:pointer}
+#choose{background:#333;color:#fff}#reset{background:#ddd}
+#result{font-size:28px;font-weight:bold;min-height:36px;margin:8px}
+#today{font-size:20px;margin:12px}.pill{display:inline-block;background:#fff;border:1px solid #ddd;border-radius:20px;padding:7px 13px;margin:4px}
+#status{color:#666}
+</style></head>
+<body><div class="wrap">
+<h1>🛋️ Comfy Seat Wheel</h1><div class="sub">36 students • 5 comfy seats • No repeats</div>
+<div id="wheelbox"><div id="pointer"></div><canvas id="wheel" width="700" height="700"></canvas></div>
+<div id="result">Ready to choose today's seats!</div>
+<button id="choose">🎯 CHOOSE 5</button><button id="reset">↻ NEW CYCLE</button>
+<div id="status"></div><div id="today"></div>
+<p style="color:#777;font-size:13px">Selections are saved in this browser.</p>
+</div>
+<script>
+const N=36,TAU=2*Math.PI,cv=document.getElementById('wheel'),ctx=cv.getContext('2d');
+let remaining,today,angle=0,busy=false;
+function save(){localStorage.setItem('comfyRemaining',JSON.stringify(remaining));localStorage.setItem('comfyToday',JSON.stringify(today))}
+function start(){remaining=Array.from({length:N},(_,i)=>i+1);today=[];angle=0;save();document.getElementById('result').textContent="Ready to choose today's seats!";draw();show()}
+function load(){try{remaining=JSON.parse(localStorage.getItem('comfyRemaining'));today=JSON.parse(localStorage.getItem('comfyToday'))}catch(e){}if(!Array.isArray(remaining)||!Array.isArray(today)){start()}else{draw();show()}}
+function draw(){ctx.clearRect(0,0,700,700);let s=TAU/N;for(let i=0;i<N;i++){let a=angle+i*s;ctx.beginPath();ctx.moveTo(350,350);ctx.arc(350,350,335,a,a+s);ctx.closePath();ctx.fillStyle=i%2?'#d9cdbf':'#eee7df';ctx.fill();ctx.strokeStyle='#fff';ctx.stroke();ctx.save();ctx.translate(350,350);ctx.rotate(a+s/2);ctx.textAlign='right';ctx.font='bold 18px Arial';ctx.fillStyle='#333';ctx.fillText(i+1,320,6);ctx.restore()}}
+function show(){document.getElementById('status').textContent=remaining.length+' students remain in this cycle.';document.getElementById('today').innerHTML=today.length?'<b>Today:</b> '+today.map(n=>'<span class="pill">#'+n+'</span>').join(''):''}
+function choose(){if(busy)return;if(!remaining.length){document.getElementById('result').textContent='Everyone has had a turn! Click NEW CYCLE.';return}
+let count=Math.min(5,remaining.length),p=[];while(p.length<count){let k=Math.floor(Math.random()*remaining.length);p.push(remaining.splice(k,1)[0])}today=p;save();
+let num=p[p.length-1],s=TAU/N,target=-Math.PI/2-(num-.5)*s,cur=((angle%TAU)+TAU)%TAU,delta=target-cur;while(delta<0)delta+=TAU;
+let st=angle,en=angle+delta+TAU*6,t0=performance.now();busy=true;
+function anim(t){let q=Math.min(1,(t-t0)/1800),e=1-Math.pow(1-q,3);angle=st+(en-st)*e;draw();if(q<1)requestAnimationFrame(anim);else{busy=false;document.getElementById('result').textContent='Today’s comfy seats are ready!';show();save()}}requestAnimationFrame(anim)}
+document.getElementById('choose').onclick=choose;document.getElementById('reset').onclick=()=>{if(!busy&&confirm('Start a new 36-student cycle?'))start()};load();
+</script></body></html>
